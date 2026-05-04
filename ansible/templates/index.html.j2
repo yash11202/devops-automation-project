@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ project_name }} — Automated infrastructure deployed with Terraform and configured with Ansible on AWS">
+    <title>{{ project_name }} — Deployed with Terraform & Ansible</title>
+
+    <!-- Google Fonts — Inter for clean, modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* ================================================================
+           STYLES — Modern DevOps Dashboard Landing Page
+           Deployed via Ansible Jinja2 Template
+           
+           Design System:
+             - Colors: Deep indigo/purple gradient background
+             - Typography: Inter (body) + JetBrains Mono (code)
+             - Effects: Glassmorphism cards, gradient text, pulse animations
+             - Layout: CSS Grid for responsive card layout
+           ================================================================ */
+
+        /* --- CSS Custom Properties (Design Tokens) --- */
+        :root {
+            --color-bg-start: #0a0a1a;
+            --color-bg-mid: #1a1a3e;
+            --color-bg-end: #0f0f2d;
+            --color-accent-primary: #00d4ff;
+            --color-accent-secondary: #7c3aed;
+            --color-accent-success: #00ff88;
+            --color-text-primary: #e2e8f0;
+            --color-text-secondary: #8892b0;
+            --color-text-muted: #495670;
+            --color-card-bg: rgba(255, 255, 255, 0.04);
+            --color-card-border: rgba(255, 255, 255, 0.08);
+            --color-card-hover-border: rgba(0, 212, 255, 0.35);
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --radius-pill: 20px;
+            --shadow-glow: 0 0 40px rgba(0, 212, 255, 0.08);
+            --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* --- Reset & Base --- */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: linear-gradient(135deg, var(--color-bg-start), var(--color-bg-mid), var(--color-bg-end));
+            color: var(--color-text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Subtle animated background grid effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(124, 58, 237, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(0, 212, 255, 0.06) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 860px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- Hero Section --- */
+        .hero {
+            text-align: center;
+            margin-bottom: 48px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--color-accent-primary), #a78bfa, var(--color-accent-primary));
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer 4s ease-in-out infinite;
+            margin-bottom: 12px;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+        }
+
+        .hero .subtitle {
+            font-size: 1.05rem;
+            color: var(--color-text-secondary);
+            font-weight: 300;
+            letter-spacing: 0.01em;
+        }
+
+        .hero .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            padding: 8px 20px;
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: var(--radius-pill);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--color-accent-success);
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--color-accent-success);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.4);
+        }
+
+        /* --- Info Cards Grid --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--color-card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            transition: var(--transition-smooth);
+            animation: fadeInUp 0.6s ease-out both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--color-accent-primary), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: var(--color-card-hover-border);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        /* Staggered card animation delays */
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+        .card:nth-child(5) { animation-delay: 0.5s; }
+        .card:nth-child(6) { animation-delay: 0.6s; }
+
+        .card .icon {
+            font-size: 1.6rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .card .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.8px;
+            color: var(--color-text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .card .value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            word-break: break-all;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+        }
+
+        /* --- Technology Stack Section --- */
+        .tech-stack {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            margin-bottom: 24px;
+            animation: fadeInUp 0.6s ease-out 0.7s both;
+        }
+
+        .tech-stack h3 {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: var(--color-text-secondary);
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .tech-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tech-badge {
+            padding: 8px 16px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            color: #c4b5fd;
+            font-weight: 500;
+            transition: var(--transition-smooth);
+        }
+
+        .tech-badge:hover {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: rgba(124, 58, 237, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* --- Pipeline Visualization --- */
+        .pipeline {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            margin-bottom: 24px;
+            animation: fadeInUp 0.6s ease-out 0.8s both;
+        }
+
+        .pipeline h3 {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: var(--color-text-secondary);
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .pipeline-steps {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .pipeline-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: rgba(0, 212, 255, 0.06);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            color: var(--color-text-primary);
+            font-weight: 500;
+        }
+
+        .pipeline-arrow {
+            color: var(--color-text-muted);
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        /* --- Footer --- */
+        .footer {
+            text-align: center;
+            padding: 24px 0;
+            color: var(--color-text-muted);
+            font-size: 0.78rem;
+            animation: fadeInUp 0.6s ease-out 0.9s both;
+            line-height: 1.8;
+        }
+
+        .footer code {
+            font-family: var(--font-mono);
+            background: rgba(255, 255, 255, 0.06);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: var(--color-text-secondary);
+        }
+
+        /* --- Animations --- */
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% center; }
+            50% { background-position: 200% center; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.7); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 640px) {
+            .hero h1 { font-size: 1.8rem; }
+            .grid { grid-template-columns: 1fr; }
+            .pipeline-steps { flex-direction: column; }
+            .pipeline-arrow { transform: rotate(90deg); }
+            body { padding: 16px; }
+        }
+
+        @media (min-width: 641px) and (max-width: 900px) {
+            .grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- ============================================================
+             HERO SECTION
+             Displays the project title, tagline, and live status badge
+             ============================================================ -->
+        <section class="hero">
+            <h1>Welcome to My DevOps Project</h1>
+            <p class="subtitle">Infrastructure as Code — Automated Deployment Pipeline</p>
+            <span class="status-badge">
+                <span class="pulse-dot"></span>
+                Live &amp; Running
+            </span>
+        </section>
+
+        <!-- ============================================================
+             SYSTEM INFORMATION CARDS
+             Dynamic values injected by Ansible via Jinja2 templating.
+             These values are gathered at deploy time from the EC2 instance
+             and the Ansible inventory configuration.
+             ============================================================ -->
+        <div class="grid">
+            <!-- Card: Public IP Address (from Ansible inventory) -->
+            <div class="card">
+                <span class="icon">🌐</span>
+                <div class="label">Public IP Address</div>
+                <div class="value">{{ ansible_host }}</div>
+            </div>
+
+            <!-- Card: Hostname (gathered from EC2 instance) -->
+            <div class="card">
+                <span class="icon">🖥️</span>
+                <div class="label">Hostname</div>
+                <div class="value">{{ ansible_hostname }}</div>
+            </div>
+
+            <!-- Card: Operating System (gathered fact) -->
+            <div class="card">
+                <span class="icon">🐧</span>
+                <div class="label">Operating System</div>
+                <div class="value">{{ ansible_distribution }} {{ ansible_distribution_version }}</div>
+            </div>
+
+            <!-- Card: CPU Architecture (gathered fact) -->
+            <div class="card">
+                <span class="icon">⚙️</span>
+                <div class="label">Architecture</div>
+                <div class="value">{{ ansible_architecture }}</div>
+            </div>
+
+            <!-- Card: Kernel Version (gathered fact) -->
+            <div class="card">
+                <span class="icon">🧬</span>
+                <div class="label">Kernel</div>
+                <div class="value">{{ ansible_kernel }}</div>
+            </div>
+
+            <!-- Card: Deployment Timestamp (computed at deploy time) -->
+            <div class="card">
+                <span class="icon">📅</span>
+                <div class="label">Deployed At</div>
+                <div class="value">{{ deploy_timestamp }}</div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             DEPLOYMENT PIPELINE VISUALIZATION
+             Shows the automated workflow that provisioned this server
+             ============================================================ -->
+        <div class="pipeline">
+            <h3>Deployment Pipeline</h3>
+            <div class="pipeline-steps">
+                <div class="pipeline-step">📐 Terraform Init</div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">☁️ Provision EC2</div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">📝 Generate Inventory</div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">🤖 Ansible Configure</div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">🌐 Nginx Live</div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             TECHNOLOGY STACK
+             Shows the tools and services used to build and deploy
+             ============================================================ -->
+        <div class="tech-stack">
+            <h3>Technology Stack</h3>
+            <div class="tech-badges">
+                <span class="tech-badge">☁️ AWS EC2</span>
+                <span class="tech-badge">🏗️ Terraform</span>
+                <span class="tech-badge">🤖 Ansible</span>
+                <span class="tech-badge">🌐 Nginx</span>
+                <span class="tech-badge">🐧 Ubuntu 22.04</span>
+                <span class="tech-badge">🔐 SSH Key Auth</span>
+                <span class="tech-badge">📄 Jinja2 Templates</span>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             FOOTER
+             Instance metadata and project attribution
+             ============================================================ -->
+        <footer class="footer">
+            <p>
+                {{ project_name }} — Provisioned with <strong>Terraform</strong> &amp; Configured with <strong>Ansible</strong>
+            </p>
+            <p>
+                Instance: <code>{{ inventory_hostname }}</code> &nbsp;|&nbsp;
+                Managed by: {{ project_author }}
+            </p>
+        </footer>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,310 @@
+# =============================================================================
+# ANSIBLE PLAYBOOK — Web Server Configuration
+# =============================================================================
+# This playbook configures an Ubuntu 22.04 EC2 instance as a production-ready
+# web server running Nginx. It performs the following operations:
+#
+#   1. Updates and upgrades all system packages (security patches)
+#   2. Installs the Nginx web server
+#   3. Starts and enables Nginx to auto-start on reboot
+#   4. Deploys a custom HTML page using a Jinja2 template
+#   5. Removes the default Nginx config and deploys a custom server block
+#   6. Validates the Nginx configuration before reloading
+#   7. Opens firewall ports (HTTP/SSH) if UFW is active
+#   8. Verifies the deployment with health checks
+#
+# Usage:
+#   ansible-playbook -i inventory.ini playbook.yml
+#
+# With verbose output (useful for debugging):
+#   ansible-playbook -i inventory.ini playbook.yml -vv
+#
+# Override variables:
+#   ansible-playbook -i inventory.ini playbook.yml -e "project_name=MyApp"
+# =============================================================================
+
+---
+- name: "🚀 Configure Web Server — Nginx Deployment"
+  hosts: web
+  become: yes  # Run tasks with sudo privileges (required for apt, systemctl, etc.)
+  gather_facts: yes  # Collect system info (OS, hostname, IP — used in Jinja2 template)
+
+  # ---------------------------------------------------------------------------
+  # VARIABLES
+  # ---------------------------------------------------------------------------
+  # These variables are used throughout the playbook and in the Jinja2 template.
+  # They can be overridden via:
+  #   - Command line:  -e "project_name=my-project"
+  #   - Extra vars file: -e @vars.yml
+  #   - Inventory group_vars or host_vars
+  # ---------------------------------------------------------------------------
+  vars:
+    project_name: "DevOps Automation Project"
+    project_author: "DevOps Engineer"
+    nginx_root: "/var/www/html"
+    nginx_index: "index.html"
+    nginx_conf_name: "devops-project"
+    deploy_timestamp: "{{ ansible_date_time.iso8601 }}"
+
+  # ---------------------------------------------------------------------------
+  # HANDLERS
+  # ---------------------------------------------------------------------------
+  # Handlers are triggered by tasks using `notify`. They run ONCE at the
+  # end of the play, even if notified multiple times by different tasks.
+  # This is efficient — prevents unnecessary service restarts.
+  #
+  # Example: If 3 tasks change Nginx config, Nginx reloads only ONCE at the end.
+  # ---------------------------------------------------------------------------
+  handlers:
+    - name: Restart Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+
+  # ---------------------------------------------------------------------------
+  # TASKS — Executed sequentially, top to bottom
+  # ---------------------------------------------------------------------------
+  tasks:
+
+    # =========================================================================
+    # STEP 1: System Package Update
+    # =========================================================================
+    # Update the apt cache and upgrade all installed packages to their latest
+    # versions. This ensures the system has the latest security patches before
+    # we install any new software.
+    #
+    # cache_valid_time=3600: Skip cache update if it was refreshed within the
+    # last hour. This is a performance optimization for repeated runs.
+    # =========================================================================
+    - name: "📦 Step 1a — Update apt package cache"
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600  # Skip update if cache is < 1 hour old
+      register: apt_update_result
+
+    - name: "📦 Step 1b — Upgrade all installed packages"
+      ansible.builtin.apt:
+        upgrade: safe  # Only upgrade packages that won't remove others
+      register: apt_upgrade_result
+
+    - name: "📋 Log — Package update summary"
+      ansible.builtin.debug:
+        msg: "Package cache updated. Upgrades applied: {{ apt_upgrade_result.changed }}"
+
+    # =========================================================================
+    # STEP 2: Install Nginx Web Server
+    # =========================================================================
+    # Install the latest stable version of Nginx from Ubuntu's official
+    # repositories. `state: latest` ensures we get the newest version.
+    # =========================================================================
+    - name: "🌐 Step 2 — Install Nginx web server"
+      ansible.builtin.apt:
+        name: nginx
+        state: latest
+      register: nginx_install_result
+
+    - name: "📋 Log — Nginx installation status"
+      ansible.builtin.debug:
+        msg: "Nginx install changed: {{ nginx_install_result.changed }}"
+
+    # =========================================================================
+    # STEP 3: Start and Enable Nginx Service
+    # =========================================================================
+    # Ensure Nginx is:
+    #   - `started`: Running right now (handles if it wasn't auto-started)
+    #   - `enabled`: Will auto-start on system reboot (via systemd)
+    # =========================================================================
+    - name: "🔧 Step 3 — Start and enable Nginx service"
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    # =========================================================================
+    # STEP 4: Deploy Custom HTML Page
+    # =========================================================================
+    # Use Ansible's `template` module to render a Jinja2 template (.j2 file)
+    # and deploy it as the default Nginx index page. The template dynamically
+    # includes:
+    #   - {{ ansible_host }}              → EC2 public IP from inventory
+    #   - {{ ansible_hostname }}          → System hostname (gathered fact)
+    #   - {{ ansible_distribution }}      → "Ubuntu" (gathered fact)
+    #   - {{ ansible_distribution_version }} → "22.04" (gathered fact)
+    #   - {{ ansible_architecture }}      → "x86_64" (gathered fact)
+    #   - {{ ansible_kernel }}            → Kernel version (gathered fact)
+    #   - {{ deploy_timestamp }}          → ISO 8601 timestamp of deployment
+    #   - {{ inventory_hostname }}        → IP/hostname from inventory file
+    #
+    # The `notify` directive triggers a Nginx reload AFTER all tasks complete,
+    # ensuring the new content is served immediately.
+    # =========================================================================
+    - name: "🎨 Step 4 — Deploy custom HTML page from Jinja2 template"
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ nginx_root }}/{{ nginx_index }}"
+        owner: www-data         # Nginx process runs as www-data
+        group: www-data
+        mode: '0644'            # Read by all, write by owner only
+        backup: yes             # Keep a backup of the previous index.html
+      notify: Reload Nginx
+
+    # =========================================================================
+    # STEP 5: Remove Default Nginx Page
+    # =========================================================================
+    # Remove the default Nginx configuration that serves the "Welcome to Nginx"
+    # page. Our custom server block replaces it entirely. We remove the symlink
+    # in sites-enabled (not the actual file in sites-available).
+    # =========================================================================
+    - name: "🧹 Step 5 — Remove default Nginx site configuration"
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload Nginx
+      ignore_errors: yes  # Don't fail if file doesn't exist (idempotent)
+
+    # =========================================================================
+    # STEP 6: Create Custom Nginx Server Block
+    # =========================================================================
+    # Deploy a clean, production-ready Nginx server configuration that:
+    #   - Listens on port 80 (IPv4 and IPv6)
+    #   - Serves files from /var/www/html
+    #   - Adds security headers to prevent clickjacking, MIME sniffing, etc.
+    #   - Falls back to 404 for missing files
+    # =========================================================================
+    - name: "⚙️ Step 6a — Deploy Nginx server configuration"
+      ansible.builtin.copy:
+        content: |
+          # =================================================================
+          # Nginx Server Block — Deployed by Ansible
+          # Project: {{ project_name }}
+          # =================================================================
+
+          server {
+              listen 80 default_server;
+              listen [::]:80 default_server;
+
+              root {{ nginx_root }};
+              index {{ nginx_index }};
+
+              server_name _;
+
+              # Serve static files, return 404 for missing resources
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+
+              # Security Headers — defense-in-depth
+              add_header X-Frame-Options "SAMEORIGIN" always;
+              add_header X-Content-Type-Options "nosniff" always;
+              add_header X-XSS-Protection "1; mode=block" always;
+              add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+              add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+              # Disable server version exposure
+              server_tokens off;
+
+              # Gzip compression for better performance
+              gzip on;
+              gzip_types text/plain text/css application/json application/javascript text/xml;
+              gzip_min_length 256;
+          }
+        dest: "/etc/nginx/sites-available/{{ nginx_conf_name }}"
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload Nginx
+
+    - name: "🔗 Step 6b — Enable the custom Nginx site (create symlink)"
+      ansible.builtin.file:
+        src: "/etc/nginx/sites-available/{{ nginx_conf_name }}"
+        dest: "/etc/nginx/sites-enabled/{{ nginx_conf_name }}"
+        state: link
+      notify: Reload Nginx
+
+    # =========================================================================
+    # STEP 7: Validate Nginx Configuration
+    # =========================================================================
+    # Run `nginx -t` to validate the configuration syntax BEFORE reloading.
+    # This prevents breaking the web server with a malformed config file.
+    # If validation fails, the playbook stops here (fail-fast).
+    # =========================================================================
+    - name: "✅ Step 7 — Validate Nginx configuration syntax"
+      ansible.builtin.command: nginx -t
+      register: nginx_test
+      changed_when: false  # This command doesn't modify state
+
+    - name: "📋 Log — Nginx configuration test result"
+      ansible.builtin.debug:
+        msg: "{{ nginx_test.stderr }}"
+
+    # =========================================================================
+    # STEP 8: Open Firewall Ports (if UFW is active)
+    # =========================================================================
+    # Ubuntu's UFW (Uncomplicated Firewall) is disabled by default on EC2,
+    # but we configure it as a safety measure in case it gets enabled later.
+    # We allow HTTP (80) and SSH (22) traffic through the firewall.
+    # =========================================================================
+    - name: "🔥 Step 8a — Allow HTTP through UFW firewall"
+      ansible.builtin.ufw:
+        rule: allow
+        port: '80'
+        proto: tcp
+      ignore_errors: yes  # Skip if UFW isn't installed or active
+
+    - name: "🔥 Step 8b — Allow SSH through UFW firewall"
+      ansible.builtin.ufw:
+        rule: allow
+        port: '22'
+        proto: tcp
+      ignore_errors: yes
+
+    # =========================================================================
+    # STEP 9: Final Verification & Health Checks
+    # =========================================================================
+    # Verify that everything is working correctly:
+    #   a. Gather service facts to check Nginx status
+    #   b. Assert that Nginx is in "running" state
+    #   c. Make an HTTP request to localhost and verify 200 response
+    #   d. Print a deployment summary with all relevant details
+    # =========================================================================
+    - name: "🔍 Step 9a — Gather service facts"
+      ansible.builtin.service_facts:
+
+    - name: "✅ Step 9b — Assert Nginx service is active and running"
+      ansible.builtin.assert:
+        that:
+          - "'nginx.service' in ansible_facts.services"
+          - "ansible_facts.services['nginx.service'].state == 'running'"
+        fail_msg: "❌ Nginx is NOT running! Debug with: journalctl -u nginx -n 50"
+        success_msg: "✅ Nginx is running successfully!"
+
+    - name: "🌐 Step 9c — Test HTTP response from localhost"
+      ansible.builtin.uri:
+        url: "http://localhost"
+        return_content: yes
+        status_code: 200
+      register: http_response
+
+    - name: "📋 Step 9d — Display deployment summary"
+      ansible.builtin.debug:
+        msg: |
+          ╔══════════════════════════════════════════════════════════════════╗
+          ║              🎉 DEPLOYMENT SUCCESSFUL! 🎉                      ║
+          ╠══════════════════════════════════════════════════════════════════╣
+          ║                                                                ║
+          ║  🌐 Website URL:  http://{{ ansible_host }}                    ║
+          ║  🖥️  Hostname:    {{ ansible_hostname }}                       ║
+          ║  📅 Deployed At:  {{ deploy_timestamp }}                       ║
+          ║  🐧 OS:           {{ ansible_distribution }} {{ ansible_distribution_version }}  ║
+          ║  🧬 Kernel:       {{ ansible_kernel }}                         ║
+          ║  ⚙️  Arch:         {{ ansible_architecture }}                   ║
+          ║                                                                ║
+          ║  ✅ HTTP Status:  {{ http_response.status }}                    ║
+          ║  ✅ Nginx:        Running & Enabled                            ║
+          ║                                                                ║
+          ╚══════════════════════════════════════════════════════════════════╝

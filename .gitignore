@@ -1,0 +1,41 @@
+# =============================================================================
+# PROJECT .gitignore
+# =============================================================================
+
+# ---- Terraform ----
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars
+terraform/*.auto.tfvars
+terraform/tfplan
+terraform/crash.log
+terraform/crash.*.log
+
+# ---- Ansible ----
+ansible/inventory.ini
+ansible/*.retry
+
+# ---- SSH Keys (NEVER commit private keys!) ----
+*.pem
+id_rsa
+id_rsa.pub
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- IDE / Editor ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.env
+venv/

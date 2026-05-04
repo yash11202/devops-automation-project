@@ -1,0 +1,17 @@
+# =============================================================================
+# ANSIBLE ROLE: webserver — Handler Definitions
+# =============================================================================
+# Handlers are triggered by `notify` directives in tasks. They only execute
+# once at the end of the play, even if notified multiple times.
+# =============================================================================
+
+---
+- name: Restart Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+
+- name: Reload Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded

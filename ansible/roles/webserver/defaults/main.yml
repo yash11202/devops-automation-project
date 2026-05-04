@@ -1,0 +1,10 @@
+---
+# Default variables for the webserver role
+# These can be overridden in the playbook or inventory
+
+nginx_root: "/var/www/html"
+nginx_index: "index.html"
+nginx_conf_name: "devops-project"
+deploy_timestamp: "{{ ansible_date_time.iso8601 }}"
+project_name: "DevOps Automation Project"
+project_author: "DevOps Engineer"

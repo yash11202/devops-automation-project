@@ -1,0 +1,142 @@
+# =============================================================================
+# ANSIBLE ROLE: webserver — Task Definitions
+# =============================================================================
+# Modular role for Nginx web server setup. This role can be reused across
+# multiple playbooks and projects by simply including it.
+#
+# Role Structure:
+#   roles/webserver/
+#   ├── tasks/main.yml      ← You are here (task definitions)
+#   ├── handlers/main.yml   ← Service restart/reload handlers
+#   ├── defaults/main.yml   ← Default variable values
+#   └── templates/
+#       └── index.html.j2   ← Jinja2 HTML template
+#
+# Usage in playbook:
+#   roles:
+#     - role: webserver
+#       vars:
+#         project_name: "My Project"
+# =============================================================================
+
+---
+# ---- STEP 1: Update System Packages ----------------------------------------
+- name: "📦 Update apt package cache"
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: "📦 Upgrade all installed packages"
+  ansible.builtin.apt:
+    upgrade: safe
+
+# ---- STEP 2: Install Nginx -------------------------------------------------
+- name: "🌐 Install Nginx web server"
+  ansible.builtin.apt:
+    name: nginx
+    state: latest
+
+# ---- STEP 3: Start & Enable Nginx Service ----------------------------------
+- name: "🔧 Start and enable Nginx service"
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: yes
+
+# ---- STEP 4: Deploy Custom Web Page ----------------------------------------
+- name: "🎨 Deploy custom HTML page from Jinja2 template"
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ nginx_root }}/{{ nginx_index }}"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+  notify: Reload Nginx
+
+# ---- STEP 5: Configure Nginx Server Block ----------------------------------
+- name: "🧹 Remove default Nginx site"
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+  ignore_errors: yes
+
+- name: "⚙️ Deploy Nginx server configuration"
+  ansible.builtin.copy:
+    content: |
+      # Deployed by Ansible role: webserver
+      server {
+          listen 80 default_server;
+          listen [::]:80 default_server;
+          root {{ nginx_root }};
+          index {{ nginx_index }};
+          server_name _;
+          location / {
+              try_files $uri $uri/ =404;
+          }
+          # Security headers
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          add_header X-Content-Type-Options "nosniff" always;
+          add_header X-XSS-Protection "1; mode=block" always;
+          add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+          server_tokens off;
+          gzip on;
+          gzip_types text/plain text/css application/json application/javascript text/xml;
+          gzip_min_length 256;
+      }
+    dest: "/etc/nginx/sites-available/{{ nginx_conf_name }}"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload Nginx
+
+- name: "🔗 Enable the custom Nginx site"
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ nginx_conf_name }}"
+    dest: "/etc/nginx/sites-enabled/{{ nginx_conf_name }}"
+    state: link
+  notify: Reload Nginx
+
+# ---- STEP 6: Validate Configuration ----------------------------------------
+- name: "✅ Validate Nginx configuration"
+  ansible.builtin.command: nginx -t
+  register: nginx_test
+  changed_when: false
+
+# ---- STEP 7: Firewall (if UFW is active) -----------------------------------
+- name: "🔥 Allow HTTP through UFW"
+  ansible.builtin.ufw:
+    rule: allow
+    port: '80'
+    proto: tcp
+  ignore_errors: yes
+
+- name: "🔥 Allow SSH through UFW"
+  ansible.builtin.ufw:
+    rule: allow
+    port: '22'
+    proto: tcp
+  ignore_errors: yes
+
+# ---- STEP 8: Verify Deployment ---------------------------------------------
+- name: "🔍 Verify Nginx is running"
+  ansible.builtin.service_facts:
+
+- name: "✅ Assert Nginx service is active"
+  ansible.builtin.assert:
+    that:
+      - "'nginx.service' in ansible_facts.services"
+      - "ansible_facts.services['nginx.service'].state == 'running'"
+    fail_msg: "❌ Nginx is NOT running! Check: journalctl -u nginx -n 50"
+    success_msg: "✅ Nginx is running successfully!"
+
+- name: "🌐 Test HTTP response"
+  ansible.builtin.uri:
+    url: "http://localhost"
+    return_content: yes
+    status_code: 200
+  register: http_response
+
+- name: "📋 Deployment complete"
+  ansible.builtin.debug:
+    msg: "✅ Webserver role deployed — HTTP {{ http_response.status }} at http://{{ ansible_host }}"

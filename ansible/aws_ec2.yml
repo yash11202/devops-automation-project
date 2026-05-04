@@ -1,0 +1,58 @@
+# =============================================================================
+# AWS DYNAMIC INVENTORY PLUGIN CONFIGURATION
+# =============================================================================
+# This file configures Ansible's dynamic inventory plugin for AWS EC2.
+# Instead of a static inventory.ini file, this queries AWS in real-time
+# to discover running instances that match our project tags.
+#
+# Prerequisites:
+#   pip install boto3 botocore
+#   ansible-galaxy collection install amazon.aws
+#
+# Usage:
+#   ansible-playbook -i aws_ec2.yml playbook.yml
+#
+# Benefits over static inventory:
+#   - Automatically discovers new instances
+#   - Removes terminated instances
+#   - No manual IP management required
+#   - Works with auto-scaling groups
+# =============================================================================
+
+plugin: amazon.aws.aws_ec2
+
+# AWS regions to scan for instances
+regions:
+  - us-east-1
+
+# Only include instances that match these filters
+filters:
+  # Match instances tagged with our project name
+  tag:Project: devops-automation
+  # Only include running instances (not stopped, terminated, etc.)
+  instance-state-name: running
+
+# Use the public IP address as the hostname for Ansible connections
+hostnames:
+  - ip-address              # Public IPv4 address
+  # - private-ip-address    # Use this if connecting via VPN/bastion
+
+# Group instances by their tags (creates Ansible groups dynamically)
+keyed_groups:
+  # Group by the "Role" tag → creates groups like: tag_Role_webserver
+  - key: tags.Role
+    prefix: tag_Role
+    separator: "_"
+  # Group by the "Environment" tag → creates groups like: tag_Environment_dev
+  - key: tags.Environment
+    prefix: tag_Environment
+    separator: "_"
+
+# Set connection variables dynamically for each discovered host
+compose:
+  # SSH user for Ubuntu AMIs
+  ansible_user: "'ubuntu'"
+  # Path to SSH private key
+  ansible_ssh_private_key_file: "'~/.ssh/id_rsa'"
+  # Disable strict host key checking (instances have dynamic keys)
+  ansible_ssh_common_args: "'-o StrictHostKeyChecking=no'"

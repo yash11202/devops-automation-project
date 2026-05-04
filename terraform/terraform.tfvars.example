@@ -1,0 +1,34 @@
+# =============================================================================
+# TERRAFORM VARIABLES — EXAMPLE VALUES
+# =============================================================================
+# Copy this file to terraform.tfvars and customize the values:
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# IMPORTANT: NEVER commit terraform.tfvars to version control if it
+# contains secrets! The .gitignore is already configured to exclude it.
+# =============================================================================
+
+# --- General ---
+project_name = "devops-automation"
+environment  = "dev"           # Options: dev, staging, production
+
+# --- AWS ---
+aws_region = "us-east-1"       # Change to your preferred region
+
+# --- EC2 ---
+instance_type    = "t2.micro"  # Free tier eligible
+key_pair_name    = "devops-key"
+public_key_path  = "~/.ssh/id_rsa.pub"
+private_key_path = "~/.ssh/id_rsa"
+root_volume_size = 8           # GB (free tier allows up to 30 GB)
+
+# --- Security ---
+# IMPORTANT: Restrict SSH access to your IP in production!
+# Find your public IP with: curl ifconfig.me
+# Then set: allowed_ssh_cidr = "YOUR_IP/32"
+allowed_ssh_cidr  = "0.0.0.0/0"   # ⚠️ Open to all — restrict for production!
+allowed_http_cidr = "0.0.0.0/0"   # Open HTTP to everyone (standard for web servers)
+
+# --- Ansible ---
+ansible_user               = "ubuntu"  # Default SSH user for Ubuntu AMIs
+generate_ansible_inventory = true      # Auto-create ansible/inventory.ini

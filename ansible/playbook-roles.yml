@@ -1,0 +1,23 @@
+# =============================================================================
+# ANSIBLE PLAYBOOK — Web Server with Roles (BONUS: Modular Version)
+# =============================================================================
+# This is the role-based version of the playbook for better modularity.
+# Uses the 'webserver' role defined in roles/webserver/
+#
+# Usage:
+#   ansible-playbook -i inventory.ini playbook-roles.yml
+# =============================================================================
+
+---
+- name: "🚀 Configure Web Server Using Roles"
+  hosts: web
+  become: yes
+  gather_facts: yes
+
+  vars:
+    project_name: "DevOps Automation Project"
+    project_author: "DevOps Engineer"
+
+  roles:
+    - role: webserver
+      tags: ['webserver', 'nginx']

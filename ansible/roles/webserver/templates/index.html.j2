@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ project_name }} — Deployed with Terraform & Ansible</title>
+    <style>
+        /* ================================================================
+           STYLES — Modern DevOps Dashboard Landing Page
+           Deployed via Ansible Jinja2 Template
+           ================================================================ */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .hero h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5, #00d2ff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s ease-in-out infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% center; }
+            50% { background-position: 200% center; }
+        }
+
+        .hero .subtitle {
+            font-size: 1.1rem;
+            color: #8892b0;
+            font-weight: 300;
+        }
+
+        .hero .badge {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 6px 16px;
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #00d2ff;
+        }
+
+        /* Info Cards Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 24px;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(0, 210, 255, 0.3);
+        }
+
+        .card .icon {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .card .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #8892b0;
+            margin-bottom: 6px;
+        }
+
+        .card .value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ccd6f6;
+            word-break: break-all;
+        }
+
+        /* Tech Stack Section */
+        .tech-stack {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+
+        .tech-stack h3 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #8892b0;
+            margin-bottom: 16px;
+        }
+
+        .tech-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tech-badge {
+            padding: 8px 16px;
+            background: rgba(58, 123, 213, 0.15);
+            border: 1px solid rgba(58, 123, 213, 0.25);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #a8b2d1;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #495670;
+            font-size: 0.8rem;
+        }
+
+        .footer a {
+            color: #00d2ff;
+            text-decoration: none;
+        }
+
+        .pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 2rem; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- ============================================================
+             HERO SECTION
+             Displays the project title and deployment status
+             ============================================================ -->
+        <section class="hero">
+            <h1>Welcome to My DevOps Project</h1>
+            <p class="subtitle">Infrastructure as Code — Automated Deployment Pipeline</p>
+            <span class="badge">
+                <span class="pulse"></span>
+                Live &amp; Running
+            </span>
+        </section>
+
+        <!-- ============================================================
+             SYSTEM INFORMATION CARDS
+             Dynamic values injected by Ansible via Jinja2 templating
+             ============================================================ -->
+        <div class="grid">
+            <!-- Card: Public IP Address -->
+            <div class="card">
+                <div class="icon">🌐</div>
+                <div class="label">Public IP Address</div>
+                <div class="value">{{ ansible_host }}</div>
+            </div>
+
+            <!-- Card: Hostname -->
+            <div class="card">
+                <div class="icon">🖥️</div>
+                <div class="label">Hostname</div>
+                <div class="value">{{ ansible_hostname }}</div>
+            </div>
+
+            <!-- Card: Operating System -->
+            <div class="card">
+                <div class="icon">🐧</div>
+                <div class="label">Operating System</div>
+                <div class="value">{{ ansible_distribution }} {{ ansible_distribution_version }}</div>
+            </div>
+
+            <!-- Card: Architecture -->
+            <div class="card">
+                <div class="icon">⚙️</div>
+                <div class="label">Architecture</div>
+                <div class="value">{{ ansible_architecture }}</div>
+            </div>
+
+            <!-- Card: Kernel Version -->
+            <div class="card">
+                <div class="icon">🧬</div>
+                <div class="label">Kernel</div>
+                <div class="value">{{ ansible_kernel }}</div>
+            </div>
+
+            <!-- Card: Deployment Time -->
+            <div class="card">
+                <div class="icon">📅</div>
+                <div class="label">Deployed At</div>
+                <div class="value">{{ deploy_timestamp }}</div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             TECHNOLOGY STACK
+             Shows the tools used to build and deploy this infrastructure
+             ============================================================ -->
+        <div class="tech-stack">
+            <h3>Technology Stack</h3>
+            <div class="tech-badges">
+                <span class="tech-badge">☁️ AWS EC2</span>
+                <span class="tech-badge">🏗️ Terraform</span>
+                <span class="tech-badge">🤖 Ansible</span>
+                <span class="tech-badge">🌐 Nginx</span>
+                <span class="tech-badge">🐧 Ubuntu 22.04</span>
+                <span class="tech-badge">🔐 SSH Key Auth</span>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             FOOTER
+             Project metadata and credits
+             ============================================================ -->
+        <footer class="footer">
+            <p>
+                {{ project_name }} — Provisioned with Terraform &amp; Configured with Ansible
+            </p>
+            <p style="margin-top: 5px;">
+                Instance: <code>{{ inventory_hostname }}</code> |
+                Managed by: {{ project_author }}
+            </p>
+        </footer>
+    </div>
+
+</body>
+</html>
